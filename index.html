@@ -1,0 +1,677 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Seven Moods — Marketplace Economics Calculator</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;700&family=Inter:wght@300;400;500;600;700&display=swap');
+
+* { margin:0; padding:0; box-sizing:border-box; }
+:root {
+  --gold: #c8a96e;
+  --dark: #1a1a1a;
+  --mid: #2e2e2e;
+  --light: #f9f8f5;
+  --border: #e8e5de;
+  --green: #2a7a4f;
+  --red: #b83232;
+  --muted: #888;
+  --text: #333;
+}
+body { font-family:'Inter',sans-serif; background:var(--light); color:var(--dark); min-height:100vh; }
+
+/* ── Header ── */
+.header {
+  background:var(--dark);
+  padding:18px 28px;
+  display:flex; justify-content:space-between; align-items:center;
+  border-bottom:2px solid var(--gold);
+}
+.logo { font-family:'Playfair Display',serif; font-size:20px; letter-spacing:.1em; color:#fff; }
+.header-sub { font-size:10px; color:var(--gold); letter-spacing:.12em; text-transform:uppercase; margin-top:3px; }
+.header-hint { font-size:10px; color:#666; text-align:right; line-height:1.7; }
+
+/* ── Layout ── */
+.panels { display:grid; grid-template-columns:1fr 1fr; gap:16px; padding:16px 16px 0; }
+.panel { background:#fff; border-radius:10px; border:1px solid var(--border); overflow:hidden; }
+
+/* ── Panel header ── */
+.panel-hd { padding:14px 18px; display:flex; justify-content:space-between; align-items:center; }
+.panel-hd.dtc  { border-bottom:3px solid var(--dark); }
+.panel-hd.b2b  { border-bottom:3px solid var(--gold); }
+.panel-stream  { font-size:9px; font-weight:700; letter-spacing:.16em; text-transform:uppercase; color:var(--muted); }
+.panel-name    { font-family:'Playfair Display',serif; font-size:17px; margin-top:2px; }
+.panel-badge   { font-size:9px; font-weight:600; padding:4px 10px; border-radius:20px; letter-spacing:.06em; text-transform:uppercase; }
+.badge-dtc  { background:var(--dark); color:#fff; }
+.badge-b2b  { background:var(--gold); color:#fff; }
+
+/* ── Panel body ── */
+.panel-body { display:grid; grid-template-columns:1fr 1fr; min-height:520px; }
+
+/* ── Sliders ── */
+.sliders-col {
+  padding:16px 14px;
+  border-right:1px solid var(--border);
+  background:#fafaf8;
+}
+.col-title {
+  font-size:8.5px; font-weight:700; letter-spacing:.15em; text-transform:uppercase;
+  color:var(--muted); margin-bottom:14px; padding-bottom:7px; border-bottom:1px solid var(--border);
+}
+.sg { margin-bottom:14px; }
+.sg-top { display:flex; justify-content:space-between; align-items:baseline; margin-bottom:4px; }
+.sg-label { font-size:10px; color:var(--text); font-weight:500; }
+.sg-val { font-size:12px; font-weight:700; color:var(--dark); }
+input[type=range] {
+  -webkit-appearance:none; width:100%; height:3px;
+  background:#dedad2; border-radius:2px; outline:none; cursor:pointer;
+}
+input[type=range]::-webkit-slider-thumb {
+  -webkit-appearance:none; width:16px; height:16px; border-radius:50%;
+  background:var(--gold); cursor:pointer; box-shadow:0 1px 5px rgba(0,0,0,.25);
+  transition:transform .1s;
+}
+input[type=range]::-webkit-slider-thumb:hover { transform:scale(1.2); }
+.sg-range { display:flex; justify-content:space-between; font-size:8.5px; color:#bbb; margin-top:2px; }
+.sg-note { font-size:8.5px; color:#aaa; line-height:1.55; margin-top:14px; padding-top:10px; border-top:1px dashed var(--border); }
+
+/* ── Output column ── */
+.output-col { padding:16px 14px; display:flex; flex-direction:column; }
+
+/* waterfall rows */
+.wf-row {
+  display:flex; justify-content:space-between; align-items:center;
+  font-size:10px; padding:4.5px 0;
+  border-bottom:1px solid #f3f1eb; color:var(--text);
+}
+.wf-row:last-child { border-bottom:none; }
+.wf-row .lbl { flex:1; }
+.wf-val { font-weight:600; font-size:10.5px; min-width:64px; text-align:right; }
+.wf-val.rev { color:var(--green); }
+.wf-val.cst { color:var(--red); }
+.wf-row.sep { border-top:1.5px solid var(--dark); border-bottom:none; margin-top:5px; padding-top:6px; }
+.wf-row.sep .lbl { font-weight:700; font-size:10.5px; }
+.wf-row.sep .wf-val { font-size:11.5px; }
+
+.section-divider {
+  border:none; border-top:1px dashed var(--border); margin:11px 0;
+}
+
+/* totals rows */
+.totals-row {
+  display:flex; justify-content:space-between; font-size:10px;
+  padding:3.5px 0; color:#555;
+}
+.totals-row .t-val { font-weight:600; color:var(--dark); }
+
+/* Big metric box */
+.metric-box {
+  margin-top:auto; padding:13px 14px; border-radius:7px;
+  text-align:center; background:var(--dark);
+}
+.metric-box.b2b { background:#4a3820; }
+.metric-main {
+  font-family:'Playfair Display',serif; font-size:28px; color:var(--gold); line-height:1;
+}
+.metric-sub { font-size:8.5px; color:#888; text-transform:uppercase; letter-spacing:.1em; margin-top:4px; }
+.metric-margin { font-size:11px; color:#aaa; margin-top:4px; }
+
+/* Wholesaler view */
+.wh-block {
+  margin-top:12px; background:#f5f4f0; border-radius:6px; padding:10px 12px;
+}
+.wh-title { font-size:8.5px; font-weight:700; letter-spacing:.1em; text-transform:uppercase; color:var(--muted); margin-bottom:7px; }
+.wh-row {
+  display:flex; justify-content:space-between; font-size:10px;
+  padding:3px 0; border-bottom:1px solid #ece9e0; color:#555;
+}
+.wh-row:last-child { border-bottom:none; }
+.wh-row.wh-total { font-weight:700; color:var(--dark); padding-top:6px; border-top:1.5px solid #ccc; border-bottom:none; margin-top:3px; }
+
+/* ── Summary bar ── */
+.summary {
+  margin:14px 16px 16px;
+  background:var(--dark); border-radius:10px; border:1px solid #333;
+  padding:18px 24px;
+}
+.sum-title {
+  font-family:'Playfair Display',serif; font-size:14px; color:var(--gold);
+  margin-bottom:14px; display:flex; justify-content:space-between; align-items:center;
+}
+.sum-title span { font-family:'Inter',sans-serif; font-size:9px; color:#555; font-weight:500; letter-spacing:.1em; text-transform:uppercase; }
+.sum-grid { display:grid; grid-template-columns:repeat(6,1fr); gap:10px; }
+.sum-item { text-align:center; }
+.sum-num { font-family:'Playfair Display',serif; font-size:20px; color:#fff; line-height:1; }
+.sum-num.positive { color:#7ecfa4; }
+.sum-num.highlight { color:var(--gold); }
+.sum-lbl { font-size:8px; color:#666; letter-spacing:.08em; text-transform:uppercase; margin-top:4px; line-height:1.4; }
+.sum-divider { width:1px; background:#333; align-self:stretch; }
+
+/* alert pill */
+.alert-pill {
+  display:inline-block; font-size:8.5px; font-weight:700; padding:3px 9px;
+  border-radius:20px; letter-spacing:.06em; text-transform:uppercase;
+}
+.pill-green { background:#1a3d2a; color:#7ecfa4; }
+.pill-amber { background:#3d2e10; color:var(--gold); }
+.pill-red   { background:#3d1515; color:#f08080; }
+</style>
+</head>
+<body>
+
+<!-- HEADER -->
+<div class="header">
+  <div>
+    <div class="logo">SEVEN MOODS</div>
+    <div class="header-sub">Marketplace Economics Calculator</div>
+  </div>
+  <div class="header-hint">
+    Drag any slider to adjust assumptions<br>
+    All figures recalculate in real time
+  </div>
+</div>
+
+<div class="panels">
+
+  <!-- ═══════════════ DTC PANEL ═══════════════ -->
+  <div class="panel">
+    <div class="panel-hd dtc">
+      <div>
+        <div class="panel-stream">Stream 01</div>
+        <div class="panel-name">DTC Marketplace</div>
+      </div>
+      <div class="panel-badge badge-dtc">Consumer</div>
+    </div>
+    <div class="panel-body">
+
+      <!-- DTC Sliders -->
+      <div class="sliders-col">
+        <div class="col-title">Adjust Assumptions</div>
+
+        <div class="sg">
+          <div class="sg-top">
+            <span class="sg-label">Commission on each sale</span>
+            <span class="sg-val" id="d-comm-lbl">8.0%</span>
+          </div>
+          <input type="range" id="d-comm" min="1" max="15" value="8" step="0.5" oninput="calc()">
+          <div class="sg-range"><span>1%</span><span>15%</span></div>
+        </div>
+
+        <div class="sg">
+          <div class="sg-top">
+            <span class="sg-label">Wholesaler platform fee /mo</span>
+            <span class="sg-val" id="d-fee-lbl">$299</span>
+          </div>
+          <input type="range" id="d-fee" min="100" max="500" value="299" step="1" oninput="calc()">
+          <div class="sg-range"><span>$100</span><span>$500</span></div>
+        </div>
+
+        <div class="sg">
+          <div class="sg-top">
+            <span class="sg-label">Seven Moods shipping share</span>
+            <span class="sg-val" id="d-ship-lbl">50%</span>
+          </div>
+          <input type="range" id="d-ship" min="0" max="100" value="50" step="5" oninput="calc()">
+          <div class="sg-range"><span>0%</span><span>100%</span></div>
+        </div>
+
+        <div class="sg">
+          <div class="sg-top">
+            <span class="sg-label">Monthly order volume</span>
+            <span class="sg-val" id="d-vol-lbl">400</span>
+          </div>
+          <input type="range" id="d-vol" min="100" max="5000" value="400" step="50" oninput="calc()">
+          <div class="sg-range"><span>100</span><span>5,000</span></div>
+        </div>
+
+        <div class="sg">
+          <div class="sg-top">
+            <span class="sg-label">Active wholesalers on platform</span>
+            <span class="sg-val" id="d-whl-lbl">10</span>
+          </div>
+          <input type="range" id="d-whl" min="1" max="100" value="10" step="1" oninput="calc()">
+          <div class="sg-range"><span>1</span><span>100</span></div>
+        </div>
+
+        <div class="sg-note">
+          <strong>Fixed assumptions:</strong> $683 avg retail price · $341 avg wholesale (50%) · 15% duty rate (First Sale Doctrine) · $45 total shipping per order · 2.9% payment processing<br><br>
+          <strong>Tariff split:</strong> Customer, Seven Moods, and wholesaler each absorb ⅓ of the total duty ($17.08 each on a $683 order).
+        </div>
+      </div>
+
+      <!-- DTC Output -->
+      <div class="output-col">
+        <div class="col-title">Seven Moods — Per Order</div>
+
+        <!-- Revenue rows -->
+        <div class="wf-row">
+          <span class="lbl">↑ Commission revenue</span>
+          <span class="wf-val rev" id="d-o-comm">+$54.64</span>
+        </div>
+        <div class="wf-row">
+          <span class="lbl">↑ Platform fee (amortized)</span>
+          <span class="wf-val rev" id="d-o-pfee">+$7.48</span>
+        </div>
+
+        <!-- Cost rows -->
+        <div class="wf-row">
+          <span class="lbl">↓ Seven Moods tariff ⅓</span>
+          <span class="wf-val cst" id="d-o-tariff">−$17.08</span>
+        </div>
+        <div class="wf-row">
+          <span class="lbl">↓ Seven Moods shipping share</span>
+          <span class="wf-val cst" id="d-o-ship">−$22.50</span>
+        </div>
+        <div class="wf-row">
+          <span class="lbl">↓ Payment processing (2.9%)</span>
+          <span class="wf-val cst" id="d-o-pay">−$19.81</span>
+        </div>
+        <div class="wf-row">
+          <span class="lbl">↓ Tech / platform</span>
+          <span class="wf-val cst">−$3.00</span>
+        </div>
+
+        <div class="wf-row sep">
+          <span class="lbl">Contribution / order</span>
+          <span class="wf-val" id="d-o-contrib" style="color:var(--green)">$0.00</span>
+        </div>
+
+        <hr class="section-divider">
+
+        <div class="totals-row">
+          <span>Platform fee revenue /mo <span style="font-size:9px;color:#bbb">(wholesalers × fee)</span></span>
+          <span class="t-val" id="d-t-pfee">$2,990</span>
+        </div>
+        <div class="totals-row">
+          <span>Order contribution /mo <span style="font-size:9px;color:#bbb">(per-order × volume)</span></span>
+          <span class="t-val" id="d-t-orders">$0</span>
+        </div>
+
+        <div class="metric-box">
+          <div class="metric-main" id="d-monthly">$0</div>
+          <div class="metric-sub">Monthly DTC Contribution</div>
+          <div class="metric-margin" id="d-margin-lbl">— margin on revenue</div>
+        </div>
+
+        <!-- Wholesaler net -->
+        <div class="wh-block">
+          <div class="wh-title">What the wholesaler nets — per order</div>
+          <div class="wh-row"><span>Customer pays (retail)</span><span>$683</span></div>
+          <div class="wh-row"><span style="color:var(--red)">Minus commission to 7M</span><span style="color:var(--red)" id="d-wh-comm">−$54.64</span></div>
+          <div class="wh-row"><span style="color:var(--red)">Minus tariff share ⅓</span><span style="color:var(--red)">−$17.08</span></div>
+          <div class="wh-row"><span style="color:var(--red)">Minus shipping share</span><span style="color:var(--red)" id="d-wh-ship">−$22.50</span></div>
+          <div class="wh-row wh-total"><span>Wholesaler nets</span><span id="d-wh-net" style="color:var(--green)">$589</span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══════════════ B2B PANEL ═══════════════ -->
+  <div class="panel">
+    <div class="panel-hd b2b">
+      <div>
+        <div class="panel-stream">Stream 02</div>
+        <div class="panel-name">B2B Wholesale Platform</div>
+      </div>
+      <div class="panel-badge badge-b2b">Trade</div>
+    </div>
+    <div class="panel-body">
+
+      <!-- B2B Sliders -->
+      <div class="sliders-col">
+        <div class="col-title">Adjust Assumptions</div>
+
+        <div class="sg">
+          <div class="sg-top">
+            <span class="sg-label">Vintage seller monthly fee</span>
+            <span class="sg-val" id="b-mem-lbl">$99</span>
+          </div>
+          <input type="range" id="b-mem" min="50" max="150" value="99" step="1" oninput="calc()">
+          <div class="sg-range"><span>$50</span><span>$150</span></div>
+        </div>
+
+        <div class="sg">
+          <div class="sg-top">
+            <span class="sg-label">Commission on bulk orders</span>
+            <span class="sg-val" id="b-comm-lbl">8.0%</span>
+          </div>
+          <input type="range" id="b-comm" min="1" max="10" value="8" step="0.5" oninput="calc()">
+          <div class="sg-range"><span>1%</span><span>10%</span></div>
+        </div>
+
+        <div class="sg">
+          <div class="sg-top">
+            <span class="sg-label">Avg bulk order value</span>
+            <span class="sg-val" id="b-ord-lbl">$2,500</span>
+          </div>
+          <input type="range" id="b-ord" min="500" max="5000" value="2500" step="100" oninput="calc()">
+          <div class="sg-range"><span>$500</span><span>$5,000</span></div>
+        </div>
+
+        <div class="sg">
+          <div class="sg-top">
+            <span class="sg-label">Orders per buyer per month</span>
+            <span class="sg-val" id="b-opb-lbl">4</span>
+          </div>
+          <input type="range" id="b-opb" min="1" max="10" value="4" step="1" oninput="calc()">
+          <div class="sg-range"><span>1</span><span>10</span></div>
+        </div>
+
+        <div class="sg">
+          <div class="sg-top">
+            <span class="sg-label">Active B2B buyers</span>
+            <span class="sg-val" id="b-buy-lbl">30</span>
+          </div>
+          <input type="range" id="b-buy" min="5" max="200" value="30" step="5" oninput="calc()">
+          <div class="sg-range"><span>5</span><span>200</span></div>
+        </div>
+
+        <div class="sg">
+          <div class="sg-top">
+            <span class="sg-label">Negotiated buy discount</span>
+            <span class="sg-val" id="b-disc-lbl">5.0%</span>
+          </div>
+          <input type="range" id="b-disc" min="0" max="20" value="5" step="0.5" oninput="calc()">
+          <div class="sg-range"><span>0%</span><span>20%</span></div>
+        </div>
+
+        <div class="sg-note">
+          <strong>Shipping & duties:</strong> Handled between wholesaler and buyer — zero logistics cost to Seven Moods on B2B.<br><br>
+          <strong>Negotiated discount:</strong> Applied to $50K/mo of Seven Moods' own outright inventory buys. More B2B volume = more leverage with suppliers.
+        </div>
+      </div>
+
+      <!-- B2B Output -->
+      <div class="output-col">
+        <div class="col-title">Seven Moods — Per Buyer / Month</div>
+
+        <div class="wf-row">
+          <span class="lbl">↑ Monthly membership fee</span>
+          <span class="wf-val rev" id="b-o-mem">+$99</span>
+        </div>
+        <div class="wf-row">
+          <span class="lbl">↑ Commission on bulk orders</span>
+          <span class="wf-val rev" id="b-o-comm">+$800</span>
+        </div>
+
+        <div class="wf-row">
+          <span class="lbl">↓ Payment processing (2.9%)</span>
+          <span class="wf-val cst" id="b-o-pay">−$23</span>
+        </div>
+        <div class="wf-row">
+          <span class="lbl">↓ Account management</span>
+          <span class="wf-val cst">−$30</span>
+        </div>
+        <div class="wf-row">
+          <span class="lbl">↓ Tech / platform</span>
+          <span class="wf-val cst">−$5</span>
+        </div>
+
+        <div class="wf-row sep">
+          <span class="lbl">Contribution / buyer / mo</span>
+          <span class="wf-val" id="b-o-contrib" style="color:var(--green)">$841</span>
+        </div>
+
+        <hr class="section-divider">
+
+        <div class="totals-row">
+          <span>Active buyers</span>
+          <span class="t-val" id="b-t-buyers">30</span>
+        </div>
+        <div class="totals-row">
+          <span>Monthly platform GMV</span>
+          <span class="t-val" id="b-t-gmv">$300,000</span>
+        </div>
+        <div class="totals-row">
+          <span style="color:var(--green); font-weight:600;">Negotiated savings on own buys</span>
+          <span class="t-val" id="b-t-savings" style="color:var(--green);">+$2,500</span>
+        </div>
+
+        <div class="metric-box b2b">
+          <div class="metric-main" id="b-monthly">$0</div>
+          <div class="metric-sub">Monthly B2B Contribution</div>
+          <div class="metric-margin" id="b-margin-lbl">— margin on revenue</div>
+        </div>
+
+        <!-- Buyer view -->
+        <div class="wh-block">
+          <div class="wh-title">What the B2B buyer gets — per month</div>
+          <div class="wh-row"><span>Access to wholesale network</span><span style="color:var(--green)">✓ Included</span></div>
+          <div class="wh-row"><span>Monthly GMV purchased</span><span id="b-wh-gmv">$10,000</span></div>
+          <div class="wh-row"><span>Commission paid to 7M</span><span style="color:var(--red)" id="b-wh-comm-pct">8.0% on orders</span></div>
+          <div class="wh-row"><span>Shipping & duties</span><span>Buyer's responsibility</span></div>
+          <div class="wh-row wh-total"><span>Est. resale margin (vintage seller)</span><span style="color:var(--green)">40–60%</span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div><!-- /panels -->
+
+<!-- ═══════════════ COMBINED SUMMARY ═══════════════ -->
+<div class="summary">
+  <div class="sum-title">
+    Combined Monthly Model
+    <span id="health-pill" class="alert-pill pill-green">Healthy</span>
+  </div>
+  <div class="sum-grid">
+    <div class="sum-item">
+      <div class="sum-num" id="s-dtc">$0</div>
+      <div class="sum-lbl">DTC Contribution /mo</div>
+    </div>
+    <div class="sum-divider"></div>
+    <div class="sum-item">
+      <div class="sum-num" id="s-b2b">$0</div>
+      <div class="sum-lbl">B2B Contribution /mo</div>
+    </div>
+    <div class="sum-divider"></div>
+    <div class="sum-item">
+      <div class="sum-num highlight" id="s-total">$0</div>
+      <div class="sum-lbl">Total Monthly</div>
+    </div>
+    <div class="sum-divider"></div>
+    <div class="sum-item">
+      <div class="sum-num positive" id="s-arr">$0</div>
+      <div class="sum-lbl">Annual Run Rate</div>
+    </div>
+    <div class="sum-divider"></div>
+    <div class="sum-item">
+      <div class="sum-num" id="s-margin" style="color:var(--gold)">0%</div>
+      <div class="sum-lbl">Blended Contribution Margin</div>
+    </div>
+  </div>
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+const money = (n, decimals=0) => {
+  const abs = Math.abs(n);
+  return '$' + abs.toLocaleString('en-US', {minimumFractionDigits: decimals, maximumFractionDigits: decimals});
+};
+const pct = (n, d=1) => n.toFixed(d) + '%';
+
+// Fixed DTC constants
+const RETAIL = 683;
+const WHOLESALE = 341.50;
+const TARIFF_RATE = 0.15;
+const TOTAL_TARIFF = WHOLESALE * TARIFF_RATE;        // $51.23
+const TARIFF_PER = TOTAL_TARIFF / 3;                 // $17.08 each
+const TOTAL_SHIP = 45;
+const PAY_RATE = 0.029;
+const TECH_DTC = 3;
+
+// Fixed B2B constants
+const ACCT_MGMT = 30;
+const TECH_B2B = 5;
+const OWN_BUYING = 50000; // monthly outright inventory buys
+
+let dtcContrib = 0;
+let b2bContrib = 0;
+
+function calc() {
+  calcDTC();
+  calcB2B();
+  calcSummary();
+}
+
+function calcDTC() {
+  const commRate  = parseFloat($('d-comm').value) / 100;
+  const platFee   = parseFloat($('d-fee').value);
+  const smShipPct = parseFloat($('d-ship').value) / 100;
+  const volume    = parseFloat($('d-vol').value);
+  const whlCount  = parseFloat($('d-whl').value);
+
+  // Update labels
+  $('d-comm-lbl').textContent = pct(commRate * 100);
+  $('d-fee-lbl').textContent  = '$' + platFee.toFixed(0);
+  $('d-ship-lbl').textContent = pct(smShipPct * 100, 0);
+  $('d-vol-lbl').textContent  = volume.toLocaleString();
+  $('d-whl-lbl').textContent  = whlCount.toFixed(0);
+
+  // Per-order calculations
+  const commission   = RETAIL * commRate;
+  const platPerOrder = (whlCount * platFee) / volume;   // amortized across volume
+  const smShip       = TOTAL_SHIP * smShipPct;
+  const payment      = RETAIL * PAY_RATE + 0.30;
+
+  const totalRev  = commission + platPerOrder;
+  const totalCost = TARIFF_PER + smShip + payment + TECH_DTC;
+  const contrib   = totalRev - totalCost;
+
+  // Monthly
+  const monthlyPlatRev = whlCount * platFee;
+  const monthlyOrderContrib = contrib * volume;
+  const monthlyTotal = monthlyPlatRev + (commission - TARIFF_PER - smShip - payment - TECH_DTC) * volume;
+
+  // Revenue margin on commission+platform revenue
+  const revTotal = (commission + platPerOrder) * volume;
+  const margin = revTotal > 0 ? (monthlyTotal / revTotal * 100) : 0;
+
+  // Wholesaler net
+  const whShip = TOTAL_SHIP * (1 - smShipPct);
+  const whNet  = RETAIL - commission - TARIFF_PER - whShip;
+
+  // Update per-order display
+  $('d-o-comm').textContent   = '+' + money(commission, 2);
+  $('d-o-pfee').textContent   = '+' + money(platPerOrder, 2);
+  $('d-o-tariff').textContent = '−' + money(TARIFF_PER, 2);
+  $('d-o-ship').textContent   = '−' + money(smShip, 2);
+  $('d-o-pay').textContent    = '−' + money(payment, 2);
+
+  const contribEl = $('d-o-contrib');
+  contribEl.textContent = (contrib >= 0 ? '+' : '−') + money(Math.abs(contrib), 2);
+  contribEl.style.color = contrib >= 0 ? 'var(--green)' : 'var(--red)';
+
+  // Monthly display
+  $('d-t-pfee').textContent   = '+' + money(monthlyPlatRev);
+  $('d-t-orders').textContent = money(monthlyOrderContrib);
+
+  $('d-monthly').textContent     = money(monthlyTotal);
+  $('d-margin-lbl').textContent  = pct(margin) + ' margin on revenue';
+
+  // Wholesaler display
+  $('d-wh-comm').textContent = '−' + money(commission, 2);
+  $('d-wh-ship').textContent = '−' + money(whShip, 2);
+  const whNetEl = $('d-wh-net');
+  whNetEl.textContent = money(whNet, 0);
+  whNetEl.style.color = whNet >= 500 ? 'var(--green)' : 'var(--gold)';
+
+  dtcContrib = monthlyTotal;
+}
+
+function calcB2B() {
+  const memFee    = parseFloat($('b-mem').value);
+  const commRate  = parseFloat($('b-comm').value) / 100;
+  const avgOrd    = parseFloat($('b-ord').value);
+  const opb       = parseFloat($('b-opb').value);
+  const buyers    = parseFloat($('b-buy').value);
+  const discRate  = parseFloat($('b-disc').value) / 100;
+
+  // Update labels
+  $('b-mem-lbl').textContent  = '$' + memFee.toFixed(0);
+  $('b-comm-lbl').textContent = pct(commRate * 100);
+  $('b-ord-lbl').textContent  = '$' + avgOrd.toLocaleString();
+  $('b-opb-lbl').textContent  = opb.toFixed(0);
+  $('b-buy-lbl').textContent  = buyers.toFixed(0);
+  $('b-disc-lbl').textContent = pct(discRate * 100);
+
+  // Per buyer per month
+  const commPerOrder    = avgOrd * commRate;
+  const monthlyComm     = commPerOrder * opb;
+  const totalRev        = memFee + monthlyComm;
+  const paymentCost     = commPerOrder * PAY_RATE * opb;  // 2.9% of commission amounts
+  const totalCost       = paymentCost + ACCT_MGMT + TECH_B2B;
+  const contribPerBuyer = totalRev - totalCost;
+
+  // Monthly totals
+  const gmv             = avgOrd * opb * buyers;
+  const savings         = OWN_BUYING * discRate;
+  const monthlyTotal    = (contribPerBuyer * buyers) + savings;
+
+  const revTotal = totalRev * buyers;
+  const margin   = revTotal > 0 ? (monthlyTotal / revTotal * 100) : 0;
+
+  // Update per-buyer display
+  $('b-o-mem').textContent    = '+$' + memFee.toFixed(0);
+  $('b-o-comm').textContent   = '+' + money(monthlyComm);
+  $('b-o-pay').textContent    = '−' + money(paymentCost, 2);
+
+  const contribEl = $('b-o-contrib');
+  contribEl.textContent = (contribPerBuyer >= 0 ? '+' : '−') + money(Math.abs(contribPerBuyer));
+  contribEl.style.color = contribPerBuyer >= 0 ? 'var(--green)' : 'var(--red)';
+
+  // Monthly display
+  $('b-t-buyers').textContent  = buyers.toFixed(0);
+  $('b-t-gmv').textContent     = money(gmv);
+  $('b-t-savings').textContent = '+' + money(savings);
+
+  $('b-monthly').textContent    = money(monthlyTotal);
+  $('b-margin-lbl').textContent = pct(margin) + ' margin on revenue';
+
+  // Buyer view
+  $('b-wh-gmv').textContent      = money(avgOrd * opb) + '/mo';
+  $('b-wh-comm-pct').textContent = pct(commRate * 100) + ' on orders';
+
+  b2bContrib = monthlyTotal;
+}
+
+function calcSummary() {
+  const total  = dtcContrib + b2bContrib;
+  const arr    = total * 12;
+
+  // Revenue approximation for margin calc
+  const commRate  = parseFloat($('d-comm').value) / 100;
+  const platFee   = parseFloat($('d-fee').value);
+  const volume    = parseFloat($('d-vol').value);
+  const whlCount  = parseFloat($('d-whl').value);
+  const memFee    = parseFloat($('b-mem').value);
+  const b2bComm   = parseFloat($('b-comm').value) / 100;
+  const avgOrd    = parseFloat($('b-ord').value);
+  const opb       = parseFloat($('b-opb').value);
+  const buyers    = parseFloat($('b-buy').value);
+
+  const dtcRev  = RETAIL * commRate * volume + whlCount * platFee;
+  const b2bRev  = (memFee + avgOrd * b2bComm * opb) * buyers;
+  const totalRev = dtcRev + b2bRev;
+  const margin   = totalRev > 0 ? (total / totalRev * 100) : 0;
+
+  $('s-dtc').textContent    = money(dtcContrib);
+  $('s-b2b').textContent    = money(b2bContrib);
+  $('s-total').textContent  = money(total);
+  $('s-arr').textContent    = money(arr);
+  $('s-margin').textContent = pct(margin);
+
+  // Health pill
+  const pill = $('health-pill');
+  if (total > 50000)      { pill.className = 'alert-pill pill-green'; pill.textContent = 'Strong'; }
+  else if (total > 15000) { pill.className = 'alert-pill pill-green'; pill.textContent = 'Healthy'; }
+  else if (total > 0)     { pill.className = 'alert-pill pill-amber'; pill.textContent = 'Building'; }
+  else                    { pill.className = 'alert-pill pill-red';   pill.textContent = 'Revisit Fees'; }
+}
+
+// Initialize
+calc();
+</script>
+</body>
+</html>
